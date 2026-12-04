@@ -5,12 +5,12 @@ from sqlalchemy.orm import declarative_base, sessionmaker
 
 DATABASE_URL = os.getenv(
     "DATABASE_URL",
-    "postgresql://postgres:VelvetTrain2005#*@localhost:5432/visitor_recognition"
+    "postgresql+psycopg2://postgres:VelvetTrain2005#*@localhost:5432/visitor_recognition"
 )
 
 engine = create_engine(
     DATABASE_URL,
-    echo-True
+    echo=True
 )
 
 SessionLocal = sessionmaker(

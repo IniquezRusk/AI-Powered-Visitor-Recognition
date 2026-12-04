@@ -1,5 +1,9 @@
 import json
 from datetime import datetime, timezone
+
+from database import SessionLocal
+from db_models import RecognitionEvent
+
 from pathlib import Path
 from threading import Lock
 
@@ -14,38 +18,63 @@ _lock = Lock()
 
 def record_event(result: dict):
     """Save recognition metadata without storing the uploaded image."""
+    db = SessionLocal()
 
-    event = {
-        "timestamp": datetime.now(timezone.utc).isoformat(),
-        "visitor_id": result.get("visitor_id"),
-        "status": result.get("status"),
-        "similarity": result.get("similarity"),
-    }
+    try:
+        event = RecognitionEvent(
+            visitor_id=result.get("visitor_id"),
+            status=result.get("status"),
+            similarity=result.get("similarity"),
+            timestamp=datetime.now(timezone.utc).isoformat(),
+        )
 
-    EVENTS_FILE.parent.mkdir(parents=True, exist_ok=True)
+        db.add(event)
+        db.commit()
 
-    with _lock:
-        with EVENTS_FILE.open("a", encoding="utf-8") as f:
-            f.write(json.dumps(event) + "\n")
+        return {
+            "visitor_id": event.visitor_id,
+            "status": event.status,
+            "similarity": event.similarity,
+        }
 
-    return event
+    except Exception as e:
+        db.rollback()
+        raise e
+    finally:
+        db.close()
 
 
 def get_events(limit: int = 50):
     """Return the most recent recognition events."""
 
-    if not EVENTS_FILE.exists():
-        return []
+def get_events(limit: int = 50):
+    db = SessionLocal()
 
-    with _lock:
-        with EVENTS_FILE.open("r", encoding="utf-8") as f:
-            events = [
-                json.loads(line)
-                for line in f
-                if line.strip()
-            ]
+    try:
+        events = (
+            db.query(RecognitionEvent)
+            .order_by(RecognitionEvent.timestamp.desc())
+            .limit(limit)
+            .all()
+        )
 
-    return list(reversed(events[-limit:]))
+        return [
+            {
+                "id": event.id,
+                "visitor_id": event.visitor_id,
+                "status": event.status,
+                "similarity": event.similarity,
+                "timestamp": (
+                    event.timestamp.isoformat()
+                    if event.timestamp
+                    else None
+                ),
+            }
+            for event in events
+        ]
+
+    finally:
+        db.close()
 
 
 def get_summary():
