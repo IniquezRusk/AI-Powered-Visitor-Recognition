@@ -8,6 +8,7 @@ import tempfile
 from fastapi import FastAPI, File, HTTPException, UploadFile
 
 from recognition import FaceRecognitionEngine
+from visitor_service import get_visitor
 
 MAX_IMAGE_SIZE = 10 * 1024 * 1024  # 10 MB
 
@@ -69,6 +70,24 @@ def recognition_activity(
 ):
     return {
         "events": get_events(limit)
+    }
+
+@app.get("/visitors/{visitor_id}")
+def visitor_details(visitor_id: str):
+
+    visitor = get_visitor(visitor_id)
+
+    if not visitor:
+        raise HTTPException(
+            status_code=404,
+            detail="Visitor not found"
+        )
+        
+    return {
+        "visitor_id": visitor.visitor_id,
+        "name": visitor.name,
+        "department": visitor.department,
+        "role": visitor.role
     }
 
 @app.get("/analytics/summary")

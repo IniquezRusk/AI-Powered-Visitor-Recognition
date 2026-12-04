@@ -1,4 +1,4 @@
-AI-Powered Smart Visitor Recognition and Information Assistant
+# AI-Powered Smart Visitor Recognition and Information Assistant
 
 Faculty mentors: Dr. Shuvo and Dr. Yang
 
